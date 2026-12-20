@@ -1,0 +1,11 @@
+DATA LICENSE AGREEMENT (SAMPLE TERMS, DEMO)
+
+1. Grant. Licensor grants Licensee a worldwide, perpetual license to use the Data for commercial purposes, including machine learning and model training, evaluation, and fine tuning of artificial intelligence systems.
+
+2. Sublicensing. Licensee may sublicense the Data to its customers solely for their own AI model training, provided such customers are bound by terms no less protective than these.
+
+3. Consent. All individuals appearing in the Data signed a model release, and informed consent records are available to Licensee on request.
+
+4. Personal data. Licensor confirms the Data was collected in compliance with GDPR and applicable local law. Licensor will process deletion requests within 30 days.
+
+5. Fees. Fees are set out in Schedule A.

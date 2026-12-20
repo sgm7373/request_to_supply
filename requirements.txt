@@ -1,0 +1,8 @@
+streamlit>=1.50
+pandas>=2.0
+numpy>=1.26
+pillow>=10.0
+imagehash>=4.3
+opencv-python-headless>=4.8,<5
+anthropic>=0.40
+pytest>=8.0

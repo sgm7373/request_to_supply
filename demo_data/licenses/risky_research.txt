@@ -1,0 +1,11 @@
+DATASET TERMS OF USE (SAMPLE TERMS, DEMO)
+
+1. The Dataset is provided for research purposes only. Any noncommercial use must credit the authors and cite the accompanying paper.
+
+2. You may not redistribute, resell, or sublicense the Dataset or any portion of it.
+
+3. You shall not use the Dataset to train models deployed in commercial products.
+
+4. The Dataset may include personal data of participants. Users are responsible for compliance with GDPR.
+
+5. The authors may withdraw any video at any time upon a takedown request, and users must delete withdrawn content.
