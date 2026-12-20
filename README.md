@@ -26,6 +26,9 @@ Request to Supply automates the judging and keeps a person in charge of the deci
 * **Five key numbers:** qualified coverage, estimated cost vs budget, sample verdict, license verdict, time saved
 * **Needs your attention:** blockers in red at the top, then open items grouped by who acts on them (Legal, Supplier, You)
 * **What to do next:** the ruled out supplier is tagged NO GO and the next best one is marked Recommended next
+* **Negotiation Prep:** opening offer, target and walk away price from the customer budget and your
+  margin, a price ladder, the money at stake, leverage points pulled from the checks, must have terms,
+  and a draft email. It prepares you for the call; the negotiation stays with a person
 * **Printable decision brief:** one click download, ready to print to PDF and attach to an email
 
 Ruling out a supplier removes its volume and price from coverage and cost. In the demo that
@@ -63,7 +66,7 @@ streamlit run app.py
 Optional: `R2S_MODEL` to change the model. Any live call that fails falls back to the
 offline path, so a demo never dies on stage.
 
-**Tests:** `pytest -q` (16 tests, including "every planted problem is caught",
+**Tests:** `pytest -q` (19 tests, including "every planted problem is caught",
 "clean files produce no false positives" and "user text in the brief is escaped").
 
 ## The demo sample
@@ -88,17 +91,19 @@ with no `consent_id` column, and research only terms. Triage catches all of them
 
 ## What I would build next
 
-1. Supplier records in a database (or Airtable) with outreach status and reply tracking
-2. Reply classifier: interested, pricing, not now, wrong person, opted out
-3. Content relevance check with an embedding model: is this video actually first person kitchen footage?
-4. Triage for audio (SNR, clipping, language ID) and text (dedupe, PII, language)
-5. Supply coverage dashboard across all open customer requests to show where to source next
+1. Track negotiation outcomes per supplier to learn real market prices over time
+2. Supplier records in a database (or Airtable) with outreach status and reply tracking
+3. Reply classifier: interested, pricing, not now, wrong person, opted out
+4. Content relevance check with an embedding model: is this video actually first person kitchen footage?
+5. Triage for audio (SNR, clipping, language ID) and text (dedupe, PII, language)
+6. Supply coverage dashboard across all open customer requests to show where to source next
 
 ## Project layout
 
 ```
 app.py                     Streamlit UI (decision banner, 5 tabs, one click demo)
 r2s/actions.py             decision, attention list with owners, printable brief
+r2s/negotiate.py           negotiation prep: price anchors, leverage, terms, draft email
 r2s/ui.py                  branded UI components (orange and white theme)
 r2s/parser.py              request to spec (LLM or rules)
 r2s/radar.py               supplier search, scoring, outreach drafts

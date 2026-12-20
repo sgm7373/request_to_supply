@@ -112,6 +112,19 @@ div.stButton > button[kind="primary"] {{ font-weight:700; border-radius:10px; pa
   box-shadow: 0 4px 12px rgba(255,107,26,.25); }}
 div.stButton > button, div.stDownloadButton > button {{ border-radius:10px; font-weight:600; }}
 .muted {{ color:{MUTED}; font-size:13px; }}
+.ladder {{ position:relative; height:74px; margin: 8px 6px 26px; }}
+.ladder .rail {{ position:absolute; top:34px; left:0; right:0; height:10px; border-radius:6px;
+  background: linear-gradient(90deg, #ECFDF3 0%, #ECFDF3 var(--t), #FFFAEB var(--t), #FFFAEB var(--w),
+  #FEF3F2 var(--w), #FEF3F2 100%); border:1px solid #EEF0F3; }}
+.ladder .mk {{ position:absolute; top:0; transform:translateX(-50%); text-align:center; white-space:nowrap; }}
+.ladder .mk .lb {{ font-size:11px; color:{MUTED}; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }}
+.ladder .mk .pin {{ width:4px; height:26px; margin: 3px auto 0; border-radius:2px; }}
+.ladder .mk .vl {{ font-size:14px; font-weight:800; color:{INK}; margin-top:2px; }}
+.prices {{ display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin: 6px 0 14px; }}
+.lev {{ border-radius:10px; padding:11px 13px; margin:7px 0; border:1px solid #EEF0F3; background:#fff; border-left:5px solid; }}
+.lev .t {{ font-weight:700; color:{INK}; font-size:14px; }}
+.lev .d {{ font-size:13px; color:#475467; margin-top:3px; }}
+.terms div {{ padding:8px 2px; border-bottom:1px solid #F2F4F7; font-size:13px; color:{INK}; }}
 .grid2 {{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }}
 .stTabs [data-baseweb="tab"] p {{ font-size:15px !important; font-weight:600; }}
 .sup {{ border:1px solid #EEF0F3; border-radius:12px; padding:14px 16px; background:#fff; height:100%; }}
@@ -229,3 +242,59 @@ def supplier_card(name: str, sub: str, score: float, volume: str, price: str, st
 
 def grid2(cards: list[str]) -> str:
     return f'<div class="grid2">{"".join(cards)}</div>'
+
+
+def status_bar(status: str, text: str) -> str:
+    tone = {"blocked": "red", "above": "red", "in_range": "amber", "at_target": "green",
+            "no_quote": "gray", "no_anchor": "gray"}.get(status, "gray")
+    label = {"blocked": "Do not negotiate", "above": "Above walk away", "in_range": "In range",
+             "at_target": "At target", "no_quote": "No quote yet", "no_anchor": "No anchors"}[status]
+    bg, fg, border = TONES[tone]
+    return (f'<div class="att" style="background:{bg};border-color:{border}">'
+            f'{pill(label, tone)}<div class="d" style="margin-top:6px;font-size:14px;color:#344054">'
+            f"{e(text)}</div></div>")
+
+
+def price_cards(unit: str, quote, opening, target, walk) -> str:
+    def m(v):
+        return "ask" if v is None else (f"${v:,.2f}" if v < 10 else f"${v:,.0f}")
+    cards = [("Their quote", m(quote), "what they list", "red" if quote and walk and quote > walk else ""),
+             ("Opening offer", m(opening), "first number you say", "orange"),
+             ("Target", m(target), "where you want to land", "green"),
+             ("Walk away", m(walk), "above this, move on", "red")]
+    out = []
+    for label, v, sub, tone in cards:
+        color = TONES[tone][1] if tone else "#1D2433"
+        out.append(f'<div class="kpi"><div class="l">{e(label)} / {e(unit)}</div>'
+                   f'<div class="v" style="color:{color}">{e(v)}</div><div class="s">{e(sub)}</div></div>')
+    return f'<div class="prices">{"".join(out)}</div>'
+
+
+def price_ladder(quote, opening, target, walk) -> str:
+    pts = [v for v in (quote, opening, target, walk) if v]
+    if len(pts) < 2:
+        return ""
+    lo, hi = min(pts) * 0.85, max(pts) * 1.12
+    pos = lambda v: (v - lo) / (hi - lo) * 100  # noqa: E731
+    marks = [("Opening", opening, ORANGE), ("Target", target, TONES["green"][2]),
+             ("Walk away", walk, TONES["red"][2])]
+    if quote:
+        marks.append(("Their quote", quote, INK))
+    html_marks = "".join(
+        f'<div class="mk" style="left:{pos(v):.1f}%"><div class="lb">{e(l)}</div>'
+        f'<div class="pin" style="background:{c}"></div><div class="vl">${v:,.0f}</div></div>'
+        for l, v, c in marks if v)
+    return (f'<div class="ladder" style="--t:{pos(target):.1f}%;--w:{pos(walk):.1f}%">'
+            f'<div class="rail"></div>{html_marks}</div>')
+
+
+def lever(kind: str, title: str, detail: str) -> str:
+    tone = {"say": "orange", "check": "gray", "internal": "gray"}[kind]
+    tag = {"say": "Use in the call", "check": "Do first", "internal": "Keep internal"}[kind]
+    border = TONES[tone][2]
+    return (f'<div class="lev" style="border-left-color:{border}">{pill(tag, tone)} '
+            f'<span class="t">&nbsp;{e(title)}</span><div class="d">{e(detail)}</div></div>')
+
+
+def terms_list(terms: list[str]) -> str:
+    return '<div class="terms">' + "".join(f"<div>☐ &nbsp;{e(t)}</div>" for t in terms) + "</div>"

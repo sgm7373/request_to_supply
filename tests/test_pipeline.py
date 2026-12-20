@@ -175,3 +175,39 @@ def test_printable_brief_is_safe_html(report):
     out = actions.build_html(spec, sups, report, rr, brief.TimeModel(), 5, sups[0].name)
     assert out.startswith("<!DOCTYPE html>") and "NO GO" in out
     assert "<script>" not in out   # user text is escaped
+
+
+# ---------------- negotiation prep
+def _neg_setup(report):
+    from r2s import negotiate
+    spec = parser.parse(REQUEST, use_live=False)
+    sups, _ = radar.find_suppliers(spec, use_live=False)
+    rr = rights.check((ROOT / "demo_data/licenses/risky_research.txt").read_text(), use_live=False)
+    return negotiate, spec, sups, rr
+
+
+def test_negotiation_price_anchors_follow_budget(report):
+    negotiate, spec, sups, rr = _neg_setup(report)
+    p = negotiate.prepare(spec, sups, sups[1].name, report, rr, sups[0].name, sups[0].name)
+    assert p.walk_away == pytest.approx(34)          # $40 budget, 15% minimum margin
+    assert p.target == pytest.approx(28)             # 30% target margin
+    assert p.opening < p.target < p.walk_away
+    assert p.status == "above" and p.savings_at_stake == pytest.approx((42 - 28) * 1200)
+    assert any(l.title == "Competing quote" for l in p.leverage)
+    assert any(l.kind == "check" for l in p.leverage)   # its sample was not checked
+
+
+def test_negotiation_blocked_when_license_red(report):
+    negotiate, spec, sups, rr = _neg_setup(report)
+    p = negotiate.prepare(spec, sups, sups[0].name, report, rr, sups[0].name, sups[0].name)
+    assert p.status == "blocked" and p.savings_at_stake is None
+    titles = {l.title for l in p.leverage}
+    assert {"Pay for unique items only", "Consent before payment"} <= titles
+
+
+def test_negotiation_without_budget_uses_market(report):
+    negotiate, spec, sups, rr = _neg_setup(report)
+    spec.budget_per_unit = None
+    p = negotiate.prepare(spec, sups, sups[1].name)
+    assert p.target is not None and p.target <= p.walk_away
+    assert "Subject:" in p.email and "(demo)" not in p.email.split("\n")[2]

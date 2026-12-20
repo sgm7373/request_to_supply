@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 
-from r2s import actions, brief, llm, parser, radar, rights, triage, ui
+from r2s import actions, brief, llm, negotiate, parser, radar, rights, triage, ui
 
 ROOT = Path(__file__).resolve().parent
 DEMO_SAMPLE = ROOT / "demo_data" / "sample_supplier_A"
@@ -149,7 +149,8 @@ else:
         ss.timings = {}
         st.rerun()
 
-tabs = st.tabs(["Overview", "Request", "Suppliers", "Sample Check", "License Check"])
+tabs = st.tabs(["Overview", "Request", "Suppliers", "Sample Check", "License Check",
+                "Negotiation Prep"])
 
 # ------------------------------------------------------------------ overview
 with tabs[0]:
@@ -197,6 +198,15 @@ with tabs[0]:
             col.markdown(ui.supplier_card(s.name, sub, s.score, f"{s.claimed_volume:,.0f}",
                                           f"${s.unit_price:,.0f}" if s.unit_price else "ask", status),
                          unsafe_allow_html=True)
+
+        if rec_next:
+            nxt = next(x for x in ss.suppliers if x.name == rec_next)
+            if nxt.unit_price and spec.budget_per_unit and nxt.unit_price > spec.budget_per_unit:
+                st.warning(f"**Next move:** {rec_next} quotes ${nxt.unit_price:,.0f}/{spec.unit.rstrip('s')}, "
+                           f"above the customer's ${spec.budget_per_unit:,.0f} budget. "
+                           "Open **Negotiation Prep** for your numbers and leverage.")
+            else:
+                st.info(f"**Next move:** contact {rec_next}. Open **Negotiation Prep** for your numbers and leverage.")
 
         st.markdown('<div class="section">Share the decision</div>', unsafe_allow_html=True)
         html_brief = actions.build_html(ss.spec, ss.suppliers, ss.get("triage"), ss.get("rights"),
@@ -394,3 +404,47 @@ with tabs[4]:
                             for f in sorted(rr.flags, key=lambda f: order.get(f.level, 9))),
                     unsafe_allow_html=True)
         st.caption(f"Checked by: {rr.source}. A first pass to speed up Legal review, not legal advice.")
+
+# ------------------------------------------------------------------ negotiation prep
+with tabs[5]:
+    if not has_results:
+        st.info("Run the demo or analyze a request first.")
+    else:
+        st.markdown('<div class="section">Negotiation prep · you negotiate, this gives you the numbers</div>',
+                    unsafe_allow_html=True)
+        with st.container(border=True):
+            q_names = [x.name for x in ss.suppliers if x.qualified]
+            default = q_names.index(rec_next) if rec_next in q_names else 0
+            n1, n2, n3 = st.columns([2.2, 1, 1])
+            neg_name = n1.selectbox("Supplier to negotiate with", q_names, index=default)
+            tgt_m = n2.slider("Target margin", 10, 50, 30, 5, format="%d%%",
+                              help="Margin you want to keep. Sets the target price.") / 100
+            min_m = n3.slider("Minimum margin", 0, 40, 15, 5, format="%d%%",
+                              help="Lowest margin you accept. Sets the walk away price.") / 100
+        prep = negotiate.prepare(ss.spec, ss.suppliers, neg_name, ss.get("triage"), ss.get("rights"),
+                                 sample_supplier, excluded, target_margin=tgt_m,
+                                 min_margin=min(min_m, tgt_m))
+        st.markdown(ui.status_bar(prep.status, prep.status_text), unsafe_allow_html=True)
+        st.markdown(ui.price_cards(prep.unit, prep.quote, prep.opening, prep.target, prep.walk_away),
+                    unsafe_allow_html=True)
+        st.markdown(ui.price_ladder(prep.quote, prep.opening, prep.target, prep.walk_away),
+                    unsafe_allow_html=True)
+        if prep.savings_at_stake:
+            st.markdown(f"**${prep.savings_at_stake:,.0f} at stake:** moving from ${prep.quote:,.0f} to "
+                        f"${prep.target:,.0f} per {prep.unit} on {prep.volume_from_supplier:,.0f} {ss.spec.unit}.")
+        st.caption(prep.basis)
+
+        lc, rc = st.columns([1.35, 1])
+        with lc:
+            st.markdown('<div class="section">Leverage</div>', unsafe_allow_html=True)
+            st.markdown("".join(ui.lever(l.kind, l.title, l.detail) for l in prep.leverage),
+                        unsafe_allow_html=True)
+        with rc:
+            st.markdown('<div class="section">Must have terms</div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(ui.terms_list(prep.terms), unsafe_allow_html=True)
+
+        st.markdown('<div class="section">Draft email to the supplier</div>', unsafe_allow_html=True)
+        st.text_area("Negotiation email", prep.email, height=330, label_visibility="collapsed",
+                     key=f"neg_email_{neg_name}_{tgt_m}_{min_m}")
+        st.caption("Review and edit before sending. Nothing is sent from this app; the negotiation is yours.")
